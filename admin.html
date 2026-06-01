@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>BADLANDS | Admin Panel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet"/>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'accent-burnt': '#D9480F',
+                        'accent-blood': '#B91C1C',
+                        'surface-base': '#121212',
+                        'surface-elevated': '#1A1A1A',
+                        'surface-container-lowest': '#0e0e0e',
+                        'surface-stroke': '#2A2A2A',
+                        'on-surface': '#e5e2e1',
+                        'on-surface-variant': '#e3bfb4'
+                    },
+                    borderRadius: { DEFAULT: '0px' }
+                }
+            }
+        };
+    </script>
+    <style>
+        body { font-family: Inter, sans-serif; margin: 0; }
+        h1, h2, .font-headline { font-family: Oswald, sans-serif; }
+        .font-label-mono { font-family: 'JetBrains Mono', monospace; }
+        .sharp-border { border: 1px solid #2A2A2A; }
+        .admin-input { width: 100%; background: #0e0e0e; border: 1px solid #2A2A2A; padding: 0.5rem; font-size: 12px; color: #e5e2e1; }
+        .admin-input:focus { outline: none; border-color: #D9480F; }
+        .action-btn { font-size: 10px; font-family: 'JetBrains Mono', monospace; text-transform: uppercase; padding: 2px 6px; border: 1px solid #2A2A2A; }
+        .action-btn:hover { border-color: #D9480F; color: #D9480F; }
+        .admin-shell { display: flex; min-height: 100vh; }
+        .admin-sidebar {
+            width: 220px;
+            flex-shrink: 0;
+            background: #0e0e0e;
+            border-right: 1px solid #2A2A2A;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-nav button {
+            width: 100%;
+            text-align: left;
+            padding: 0.65rem 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #e3bfb4;
+            border: none;
+            border-left: 3px solid transparent;
+            background: transparent;
+            cursor: pointer;
+        }
+        .sidebar-nav button:hover { background: #1A1A1A; color: #e5e2e1; }
+        .sidebar-nav button.active {
+            background: #1A1A1A;
+            color: #D9480F;
+            border-left-color: #D9480F;
+        }
+        .sidebar-stat {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 0.25rem;
+            padding: 0.35rem 1rem;
+            font-size: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            color: #e3bfb4;
+            border-top: 1px solid #2A2A2A;
+        }
+        .admin-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+        .admin-topbar {
+            border-bottom: 1px solid #2A2A2A;
+            background: #1A1A1A;
+            padding: 0.75rem 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .admin-content { flex: 1; overflow-y: auto; padding: 1.25rem; }
+        @media (max-width: 768px) {
+            .admin-shell { flex-direction: column; }
+            .admin-sidebar { width: 100%; border-right: none; border-bottom: 1px solid #2A2A2A; }
+            .sidebar-nav { display: flex; flex-wrap: wrap; }
+            .sidebar-nav button { width: auto; flex: 1; min-width: 120px; border-left: none; border-bottom: 3px solid transparent; }
+            .sidebar-nav button.active { border-bottom-color: #D9480F; }
+        }
+    </style>
+</head>
+<body class="bg-surface-base text-on-surface">
+    <div id="admin-toast" class="hidden fixed bottom-4 right-4 z-50 px-4 py-2 sharp-border font-label-mono text-xs uppercase"></div>
+
+    <div class="admin-shell">
+        <aside class="admin-sidebar">
+            <div class="p-4 border-b border-surface-stroke">
+                <div class="font-headline text-lg text-accent-burnt uppercase tracking-tight">Badlands</div>
+                <div class="font-label-mono text-[9px] uppercase text-on-surface-variant mt-1">Admin panel</div>
+            </div>
+
+            <nav class="sidebar-nav flex-1 py-2">
+                <button type="button" data-admin-tab="dashboard" class="active">Dashboard</button>
+                <button type="button" data-admin-tab="news">News &amp; updates</button>
+                <button type="button" data-admin-tab="users">Users</button>
+                <button type="button" data-admin-tab="ip">IP bans</button>
+                <button type="button" data-admin-tab="sanctions">Sanctions log</button>
+                <button type="button" data-admin-tab="prime">Prime queue</button>
+            </nav>
+
+            <div class="mt-auto text-[10px] font-label-mono">
+                <div class="sidebar-stat"><span>Featured</span><span id="side-featured">—</span></div>
+                <div class="sidebar-stat"><span>Users</span><span id="side-users">—</span></div>
+                <div class="sidebar-stat"><span>Bans</span><span id="side-bans">—</span></div>
+                <div class="sidebar-stat"><span>IP bans</span><span id="side-ip">—</span></div>
+            </div>
+        </aside>
+
+        <div class="admin-main">
+            <header class="admin-topbar">
+                <div>
+                    <span class="font-label-mono text-[10px] uppercase text-on-surface-variant">Signed in as</span>
+                    <span id="admin-username" class="font-headline text-sm uppercase ml-2 text-accent-burnt">—</span>
+                </div>
+                <div class="flex gap-2">
+                    <a href="/" target="_blank" class="font-label-mono text-[10px] uppercase px-3 py-1.5 sharp-border hover:text-accent-burnt">View site</a>
+                    <a href="/api/admin/auth/logout" class="font-label-mono text-[10px] uppercase px-3 py-1.5 bg-accent-blood/80 text-white">Logout</a>
+                </div>
+            </header>
+
+            <div class="admin-content">
+                <div class="grid md:grid-cols-2 gap-4 mb-6 p-4 sharp-border bg-surface-elevated">
+                    <div>
+                        <label class="text-[10px] font-label-mono uppercase text-on-surface-variant">Mod reason</label>
+                        <input id="mod-reason" class="admin-input mt-1" placeholder="Rule violation…"/>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-label-mono uppercase text-on-surface-variant">Duration (hours, empty = permanent)</label>
+                        <input id="mod-hours" type="number" min="0" class="admin-input mt-1" placeholder="24"/>
+                    </div>
+                </div>
+
+                <!-- Dashboard -->
+                <section data-admin-panel="dashboard">
+                    <h2 class="font-headline text-xl uppercase mb-4">Dashboard</h2>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                        <div class="sharp-border p-4 bg-surface-elevated"><div class="text-[10px] font-label-mono uppercase text-on-surface-variant">Featured</div><div id="stat-featured" class="text-2xl font-bold text-accent-burnt mt-1">—</div></div>
+                        <div class="sharp-border p-4 bg-surface-elevated"><div class="text-[10px] font-label-mono uppercase text-on-surface-variant">Archive</div><div id="stat-archive" class="text-2xl font-bold mt-1">—</div></div>
+                        <div class="sharp-border p-4 bg-surface-elevated"><div class="text-[10px] font-label-mono uppercase text-on-surface-variant">Users</div><div id="stat-users" class="text-2xl font-bold mt-1">—</div></div>
+                        <div class="sharp-border p-4 bg-surface-elevated"><div class="text-[10px] font-label-mono uppercase text-on-surface-variant">Bans</div><div id="stat-bans" class="text-2xl font-bold text-accent-blood mt-1">—</div></div>
+                        <div class="sharp-border p-4 bg-surface-elevated"><div class="text-[10px] font-label-mono uppercase text-on-surface-variant">Mutes</div><div id="stat-mutes" class="text-2xl font-bold mt-1">—</div></div>
+                        <div class="sharp-border p-4 bg-surface-elevated"><div class="text-[10px] font-label-mono uppercase text-on-surface-variant">IP bans</div><div id="stat-ip" class="text-2xl font-bold mt-1">—</div></div>
+                    </div>
+                </section>
+
+                <!-- News -->
+                <section data-admin-panel="news" class="hidden">
+                    <p id="featured-hint" class="text-xs text-on-surface-variant mb-4"></p>
+                    <div class="grid lg:grid-cols-2 gap-6">
+                        <div>
+                            <h2 class="font-headline text-lg uppercase mb-3">Publish post</h2>
+                            <form id="news-form" class="space-y-3 sharp-border p-4 bg-surface-container-lowest">
+                                <input name="title" required class="admin-input" placeholder="Title"/>
+                                <textarea name="summary" required rows="3" class="admin-input" placeholder="Summary"></textarea>
+                                <input name="imageUrl" class="admin-input" placeholder="Image URL (optional)"/>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <select name="tag" class="admin-input">
+                                        <option value="update">Update</option>
+                                        <option value="live">Live</option>
+                                        <option value="event">Event</option>
+                                    </select>
+                                    <input name="readMinutes" type="number" min="1" max="60" value="2" class="admin-input"/>
+                                </div>
+                                <select name="publishTarget" class="admin-input">
+                                    <option value="featured">Featured (max 2 — oldest moves to archive)</option>
+                                    <option value="archive">Archive only</option>
+                                </select>
+                                <button type="submit" class="w-full py-2 bg-accent-burnt text-surface-base font-label-mono text-xs uppercase">Publish</button>
+                            </form>
+                        </div>
+                        <div class="space-y-4">
+                            <div>
+                                <h2 class="font-headline text-lg uppercase mb-2">Featured now</h2>
+                                <div id="news-featured-list" class="space-y-2"></div>
+                            </div>
+                            <div>
+                                <h2 class="font-headline text-lg uppercase mb-2">Archive</h2>
+                                <div id="news-archive-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Users -->
+                <section data-admin-panel="users" class="hidden">
+                    <h2 class="font-headline text-xl uppercase mb-4">User management</h2>
+                    <input id="user-search" class="admin-input max-w-md mb-4" placeholder="Search username, Steam, Discord…"/>
+                    <div class="overflow-x-auto sharp-border">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-surface-elevated font-label-mono text-[10px] uppercase">
+                                <tr>
+                                    <th class="px-3 py-2">User</th>
+                                    <th class="px-3 py-2">Steam</th>
+                                    <th class="px-3 py-2">Discord</th>
+                                    <th class="px-3 py-2">Status</th>
+                                    <th class="px-3 py-2">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-table-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- IP -->
+                <section data-admin-panel="ip" class="hidden">
+                    <h2 class="font-headline text-xl uppercase mb-4">IP bans</h2>
+                    <form id="ip-ban-form" class="flex flex-wrap gap-2 mb-4 max-w-xl">
+                        <input id="ip-ban-input" required class="admin-input flex-1 min-w-[200px]" placeholder="IP address"/>
+                        <button type="submit" class="px-4 py-2 bg-accent-blood text-white font-label-mono text-xs uppercase">Ban IP</button>
+                    </form>
+                    <div id="ip-ban-list" class="sharp-border p-4 bg-surface-container-lowest"></div>
+                </section>
+
+                <!-- Sanctions -->
+                <section data-admin-panel="sanctions" class="hidden">
+                    <h2 class="font-headline text-xl uppercase mb-4">Sanctions log</h2>
+                    <div id="mod-log" class="sharp-border p-4 bg-surface-container-lowest max-h-[32rem] overflow-y-auto font-label-mono text-[10px]"></div>
+                </section>
+
+                <!-- Prime -->
+                <section data-admin-panel="prime" class="hidden">
+                    <h2 class="font-headline text-xl uppercase mb-4">Prime status approvals</h2>
+                    <div id="prime-admin-list" class="sharp-border p-4 bg-surface-container-lowest"></div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/admin.js"></script>
+</body>
+</html>

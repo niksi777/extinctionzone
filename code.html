@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="description" content="BADLANDS — The Isle: Evrima survival server. No Mercy. No Remorse. Just the Hunt."/>
+    <title>BADLANDS | No Mercy. No Remorse. Just the Hunt.</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script src="/socket.io/socket.io.js"></script>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'accent-burnt': '#D9480F',
+                        'accent-rust': '#9A3412',
+                        'accent-blood': '#B91C1C',
+                        'surface-base': '#121212',
+                        'surface': '#131313',
+                        'surface-elevated': '#1A1A1A',
+                        'surface-container': '#201f1f',
+                        'surface-container-lowest': '#0e0e0e',
+                        'surface-stroke': '#2A2A2A',
+                        'on-surface': '#e5e2e1',
+                        'on-surface-variant': '#e3bfb4'
+                    },
+                    borderRadius: { DEFAULT: '0px', lg: '0px', xl: '0px' },
+                    fontFamily: {
+                        'headline-lg': ['Oswald', 'sans-serif'],
+                        'label-mono': ['JetBrains Mono', 'monospace'],
+                        'body-md': ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .sharp-border { border: 1px solid #2A2A2A; }
+        .inner-glow { box-shadow: inset 0 1px 0 rgba(217, 72, 15, 0.1); }
+        .pill-accent {
+            border-radius: 9999px;
+            border: 1px solid rgba(217, 72, 15, 0.3);
+            background: linear-gradient(180deg, rgba(217, 72, 15, 0.1) 0%, transparent 100%);
+        }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #0e0e0e; }
+        ::-webkit-scrollbar-thumb { background: #2A2A2A; }
+        ::-webkit-scrollbar-thumb:hover { background: #D9480F; }
+        #chat-toast {
+            position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%);
+            z-index: 100; background: #93000a; color: #ffdad6;
+            padding: 0.5rem 1rem; font-size: 0.75rem; border: 1px solid #2A2A2A;
+        }
+        .section-anchor { scroll-margin-top: 4.5rem; }
+        .map-stage { position: relative; aspect-ratio: 16 / 9; background: #0e0e0e; overflow: hidden; }
+        .map-stage img { width: 100%; height: 100%; object-fit: cover; opacity: 0.85; }
+        #map-markers { position: absolute; inset: 0; pointer-events: none; }
+        .map-marker { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; border: none; background: transparent; padding: 0; cursor: pointer; z-index: 2; }
+        .map-marker-dot { display: block; width: 10px; height: 10px; background: #e5e2e1; border: 1px solid #121212; }
+        .map-marker-self .map-marker-dot { width: 14px; height: 14px; background: #D9480F; animation: pulse-self 1.5s ease-in-out infinite; }
+        .map-marker-label { display: block; font-family: 'JetBrains Mono', monospace; font-size: 8px; color: #D9480F; margin-top: 2px; text-align: center; }
+        .map-marker-body { color: #B91C1C; }
+        .map-marker-parked { color: #4ade80; pointer-events: none; }
+        @keyframes pulse-self { 0%, 100% { box-shadow: 0 0 0 0 rgba(217, 72, 15, 0.6); } 50% { box-shadow: 0 0 0 8px rgba(217, 72, 15, 0); } }
+        .live-pill { font-size: 9px; letter-spacing: 0.06em; padding: 0.2rem 0.5rem; border: 1px solid #2A2A2A; background: #1A1A1A; }
+    </style>
+</head>
+<body class="bg-surface-base text-on-surface font-body-md min-h-screen flex flex-col overflow-x-hidden">
+
+<div id="chat-toast" class="hidden" role="alert"></div>
+
+<header class="h-14 border-b border-surface-stroke bg-surface-container-lowest flex items-center px-4 justify-between sticky top-0 z-[60] shrink-0">
+    <div class="flex items-center gap-4 lg:gap-6 min-w-0">
+        <a href="#home" class="flex items-center gap-2 shrink-0">
+            <img alt="Badlands" class="w-6 h-6 grayscale brightness-125" src="https://lh3.googleusercontent.com/aida/AP1WRLumTizXw_x8e5Edk1E1J8FO4RvWKRnfuv54XqfcbFGiIxIKHKnP6Zd1I_ykAxs3Wu3wwU2uX6vHJ8EUePw-NwyCWF9_VQxoreo86JtTxb4A32NlimL-EVSPG1AWW6RPS5cxPDnmik6A11Ysx4wWkvBwOwG__PIOIikabiBBzfnRg076VHUaEPTULx9ncI-8jJUZBpa5uvTQ4b5-ScVqPXyDKAS7nKQc3h3ny5btua9m_GWjVQBMnSMm8DI"/>
+            <div>
+                <h1 class="font-headline-lg text-xl tracking-tighter text-accent-burnt leading-none">BADLANDS</h1>
+                <p class="text-[8px] font-label-mono uppercase text-on-surface-variant hidden sm:block">The Isle · Evrima</p>
+            </div>
+        </a>
+        <nav class="hidden lg:flex items-center gap-3 xl:gap-4">
+            <a href="#home" class="text-xs font-label-mono uppercase hover:text-accent-burnt transition-colors">Home</a>
+            <a href="#map" class="text-xs font-label-mono uppercase hover:text-accent-burnt transition-colors">Map</a>
+            <a href="#server-map" class="text-xs font-label-mono uppercase hover:text-accent-burnt transition-colors">Server Map</a>
+            <a href="#high-scores" class="text-xs font-label-mono uppercase hover:text-accent-burnt transition-colors">Ranks</a>
+            <a href="#kill-stats" class="text-xs font-label-mono uppercase hover:text-accent-burnt transition-colors">Kill Stats</a>
+            <a href="#referrals" class="text-xs font-label-mono uppercase hover:text-accent-burnt transition-colors">Referrals</a>
+            <a href="#donate" class="text-xs font-label-mono uppercase hover:text-accent-burnt transition-colors flex items-center gap-1">
+                <span class="material-symbols-outlined text-sm">volunteer_activism</span> Donate
+            </a>
+        </nav>
+    </div>
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div class="live-pill hidden md:flex items-center gap-2">
+            <span class="w-2 h-2 bg-red-500 shrink-0"></span>
+            <span class="font-label-mono uppercase text-on-surface-variant">Live dino ·</span>
+            <span id="live-dino-status" class="font-label-mono uppercase">—</span>
+        </div>
+        <div class="flex items-center gap-2 px-2 sm:px-3 py-1 bg-surface-elevated sharp-border" title="In-game population (set SERVER_PLAYERS in env)">
+            <div class="w-2 h-2 bg-green-500 shrink-0"></div>
+            <span id="server-player-count" class="font-label-mono text-[10px] uppercase">— / —</span>
+        </div>
+        <div id="auth-section" class="flex items-center gap-2"></div>
+    </div>
+</header>
+
+<div class="flex flex-1 overflow-hidden">
+    <!-- Global Chat -->
+    <aside class="w-72 border-r border-surface-stroke bg-surface-container-lowest flex-col hidden lg:flex shrink-0">
+        <div class="p-4 border-b border-surface-stroke">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="font-label-mono text-xs uppercase tracking-widest text-accent-burnt">Global Chat</h2>
+                <span id="online-count-total" class="text-[10px] text-green-500 font-label-mono">0 Online</span>
+            </div>
+            <div class="flex flex-wrap gap-1">
+                <button type="button" class="region-tab flex-1 min-w-[45%] bg-surface-elevated py-1 text-[10px] font-label-mono uppercase border border-accent-burnt/30" data-region="global" id="region-count-global">GLOBAL (0)</button>
+                <button type="button" class="region-tab flex-1 min-w-[45%] bg-surface-base py-1 text-[10px] font-label-mono uppercase border border-transparent hover:bg-surface-elevated" data-region="eu" id="region-count-eu">EU (0)</button>
+                <button type="button" class="region-tab flex-1 min-w-[45%] bg-surface-base py-1 text-[10px] font-label-mono uppercase border border-transparent hover:bg-surface-elevated" data-region="na" id="region-count-na">NA (0)</button>
+                <button type="button" class="region-tab flex-1 min-w-[45%] bg-surface-base py-1 text-[10px] font-label-mono uppercase border border-transparent hover:bg-surface-elevated" data-region="au" id="region-count-au">AU (0)</button>
+            </div>
+        </div>
+        <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4">
+            <p class="text-[11px] text-on-surface-variant/60 text-center py-6 italic">Connecting…</p>
+        </div>
+        <div class="p-4 border-t border-surface-stroke bg-surface-base">
+            <p id="chat-login-hint" class="text-[10px] text-on-surface-variant mb-2 text-center">
+                <a href="/api/auth/discord" class="text-accent-burnt hover:underline">Discord</a> or
+                <a href="/api/auth/steam" class="text-accent-burnt hover:underline">Steam</a> required to chat.
+            </p>
+            <div id="chat-input-area" class="hidden">
+                <form id="message-form" class="flex items-center bg-surface-elevated sharp-border px-3 py-2 gap-2">
+                    <input id="message-input" class="bg-transparent border-none text-xs focus:ring-0 w-full placeholder:text-on-surface-variant/50 text-on-surface" placeholder="Type a message…" maxlength="500" autocomplete="off"/>
+                    <button type="submit" class="material-symbols-outlined text-accent-burnt text-sm cursor-pointer hover:text-accent-rust">send</button>
+                </form>
+            </div>
+            <a href="#" class="block text-center text-[9px] font-label-mono text-on-surface-variant/50 mt-2 uppercase hover:text-accent-burnt">Chat rules</a>
+        </div>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto bg-surface-base">
+        <div class="relative min-h-full">
+            <div class="absolute inset-0 bg-[url('https://lh3.googleusercontent.com/aida-public/AB6AXuBHUuN4GJ7hcZt0mQiDNbGPLAA1vDaOW7FrGfDpcSt3Mruh0vXVSSfi4269MligDzVeXvG_rv1Vwq7w8BUBRiGQBR0umUnaE56hQtxbEpj3bJ3e6YHFHlpG-UN91Ob3bW_XU91XRASS4lfeARjgKKSg6XUCx5loX_7TWkPlzuvUA3hdovAvbVVV7ipSpVf2OAUtAB8eFn0iZEAV3vWngga5Dr_IW-uwZ01RqH5F2NmtBKx3XID81jlHCyg8H9lL77SkGENRbuNcai0')] bg-cover bg-fixed opacity-10 grayscale pointer-events-none"></div>
+            <div class="absolute inset-0 bg-gradient-to-b from-surface-base/90 via-transparent to-surface-base pointer-events-none"></div>
+
+            <div class="relative z-10 p-6 md:p-8 max-w-6xl mx-auto space-y-14">
+
+                <!-- HOME: News & Updates -->
+                <section id="home" class="section-anchor">
+                    <div class="flex items-center gap-4 mb-8">
+                        <div class="h-[2px] w-8 bg-accent-burnt"></div>
+                        <h2 class="font-headline-lg text-2xl uppercase tracking-tighter">News &amp; Updates</h2>
+                    </div>
+                    <div id="news-featured" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <p class="text-sm text-on-surface-variant italic col-span-2">Loading news…</p>
+                    </div>
+                    <div class="mt-8">
+                        <div class="flex items-center gap-4 mb-4">
+                            <h3 class="font-headline-lg text-lg uppercase text-on-surface-variant">Archive / More Updates</h3>
+                            <div class="h-px flex-1 bg-surface-stroke"></div>
+                            <span id="news-archive-count" class="text-[10px] font-label-mono text-on-surface-variant">—</span>
+                        </div>
+                        <div id="news-archive" class="grid sm:grid-cols-2 gap-4"></div>
+                    </div>
+                </section>
+
+                <!-- MAP -->
+                <section id="map" class="section-anchor">
+                    <div class="flex items-center gap-4 mb-6">
+                        <div class="h-[2px] w-8 bg-accent-burnt"></div>
+                        <h2 class="font-headline-lg text-2xl uppercase tracking-tighter">Map</h2>
+                    </div>
+                    <p class="text-sm text-on-surface-variant mb-4 max-w-2xl">Community territory map — hunting grounds, water sources, and nest zones across Badlands.</p>
+                    <div class="bg-surface-container-lowest sharp-border aspect-[16/9] relative overflow-hidden inner-glow">
+                        <img id="community-map-img" alt="Badlands community map" class="hidden w-full h-full object-cover opacity-80"/>
+                        <div id="community-map-placeholder" class="absolute inset-0 flex flex-col items-center justify-center p-8 text-center">
+                            <span class="material-symbols-outlined text-4xl text-accent-burnt mb-3">map</span>
+                            <p class="font-label-mono text-xs uppercase text-on-surface-variant">Map image uploads via COMMUNITY_MAP_IMAGE_URL</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SERVER MAP -->
+                <section id="server-map" class="section-anchor">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="h-[2px] w-8 bg-accent-burnt"></div>
+                        <h2 class="font-headline-lg text-2xl uppercase tracking-tighter">Server Map</h2>
+                    </div>
+                    <p id="server-map-title" class="font-label-mono text-xs uppercase text-accent-burnt mb-2">BADLANDS · Gateway</p>
+                    <p id="map-track-status" class="text-sm text-on-surface-variant mb-3">Connect Steam to track yourself on the map.</p>
+                    <div id="map-toast" class="hidden mb-3"></div>
+
+                    <div class="map-stage sharp-border mb-4">
+                        <img id="server-map-img" alt="Badlands server map" class="hidden"/>
+                        <div id="server-map-placeholder" class="absolute inset-0 flex flex-col items-center justify-center p-8 text-center">
+                            <span class="material-symbols-outlined text-4xl text-on-surface-variant mb-3">radar</span>
+                            <p class="font-label-mono text-[10px] uppercase text-on-surface-variant">Set SERVER_MAP_IMAGE_URL for map artwork</p>
+                        </div>
+                        <div id="map-markers" aria-live="polite"></div>
+                    </div>
+
+                    <div class="grid lg:grid-cols-2 gap-4 mb-4">
+                        <div id="map-actions-panel" class="hidden bg-surface-container-lowest sharp-border p-4 inner-glow space-y-3">
+                            <h3 class="font-label-mono text-[10px] uppercase text-accent-burnt tracking-widest">Your dino</h3>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" id="btn-center-self" class="px-3 py-1.5 bg-surface-elevated sharp-border font-label-mono text-[10px] uppercase hover:text-accent-burnt">Center on me</button>
+                                <button type="button" id="btn-park-dino" class="px-3 py-1.5 bg-accent-burnt text-surface-base font-label-mono text-[10px] uppercase hover:bg-accent-rust">Park dinosaur</button>
+                                <button type="button" id="btn-prime-request" class="px-3 py-1.5 bg-surface-elevated sharp-border font-label-mono text-[10px] uppercase hover:text-accent-burnt">Request prime</button>
+                            </div>
+                            <div class="border-t border-surface-stroke pt-3">
+                                <h3 class="font-label-mono text-[10px] uppercase text-accent-blood tracking-widest mb-2">Body drops</h3>
+                                <p class="text-[10px] text-on-surface-variant mb-2">Click a skull on the map, then slay.</p>
+                                <div class="flex gap-2">
+                                    <input id="slay-body-id" type="text" readonly placeholder="Body ID" class="flex-1 bg-surface-base sharp-border px-2 py-1 text-[10px] font-label-mono text-on-surface-variant"/>
+                                    <button type="button" id="btn-slay-body" class="px-3 py-1.5 bg-accent-blood/80 text-white font-label-mono text-[10px] uppercase">Slay body</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-surface-container-lowest sharp-border p-4 text-[11px] text-on-surface-variant space-y-2">
+                            <p><span class="text-accent-burnt font-label-mono">■</span> Orange pulse — you (Steam linked + in-game)</p>
+                            <p><span class="text-on-surface font-label-mono">■</span> White — other players</p>
+                            <p><span class="material-symbols-outlined text-sm align-middle text-accent-blood">skull</span> Red — body drops (slay when nearby)</p>
+                            <p><span class="material-symbols-outlined text-sm align-middle text-green-500">local_parking</span> Green — parked dinosaurs</p>
+                        </div>
+                    </div>
+
+                </section>
+
+                <!-- HIGH SCORES -->
+                <section id="high-scores" class="section-anchor">
+                    <div class="flex items-center gap-4 mb-2">
+                        <div class="h-[2px] w-8 bg-accent-burnt"></div>
+                        <h2 class="font-headline-lg text-2xl uppercase tracking-tighter">High Scores</h2>
+                    </div>
+                    <p id="high-scores-body-note" class="text-[10px] font-label-mono text-on-surface-variant mb-4 uppercase"></p>
+                    <div class="overflow-x-auto sharp-border bg-surface-container-lowest">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-surface-elevated font-label-mono text-[10px] uppercase">
+                                <tr>
+                                    <th class="px-4 py-3">Rank</th>
+                                    <th class="px-4 py-3">Player</th>
+                                    <th class="px-4 py-3">Species</th>
+                                    <th class="px-4 py-3">Growth</th>
+                                    <th class="px-4 py-3 text-right">Score</th>
+                                </tr>
+                            </thead>
+                            <tbody id="high-scores-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- KILL STATS -->
+                <section id="kill-stats" class="section-anchor">
+                    <div class="flex items-center gap-4 mb-2">
+                        <div class="h-[2px] w-8 bg-accent-burnt"></div>
+                        <h2 class="font-headline-lg text-2xl uppercase tracking-tighter">Kill Stats</h2>
+                    </div>
+                    <p id="kill-stats-body-note" class="text-[10px] font-label-mono text-on-surface-variant mb-4 uppercase"></p>
+                    <div class="overflow-x-auto sharp-border bg-surface-container-lowest">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-surface-elevated font-label-mono text-[10px] uppercase">
+                                <tr>
+                                    <th class="px-4 py-3">Rank</th>
+                                    <th class="px-4 py-3">Player</th>
+                                    <th class="px-4 py-3 text-center">Kills</th>
+                                    <th class="px-4 py-3 text-center">Deaths</th>
+                                    <th class="px-4 py-3 text-center">K/D</th>
+                                    <th class="px-4 py-3">Main</th>
+                                </tr>
+                            </thead>
+                            <tbody id="kill-stats-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- REFERRALS -->
+                <section id="referrals" class="section-anchor">
+                    <div class="flex items-center gap-4 mb-2">
+                        <div class="h-[2px] w-8 bg-accent-burnt"></div>
+                        <h2 class="font-headline-lg text-2xl uppercase tracking-tighter">Best Referrals</h2>
+                    </div>
+                    <p id="referrals-body-note" class="text-[10px] font-label-mono text-on-surface-variant mb-4 uppercase"></p>
+                    <div class="overflow-x-auto sharp-border bg-surface-container-lowest">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-surface-elevated font-label-mono text-[10px] uppercase">
+                                <tr>
+                                    <th class="px-4 py-3">Rank</th>
+                                    <th class="px-4 py-3">Player</th>
+                                    <th class="px-4 py-3 text-center">Referrals</th>
+                                    <th class="px-4 py-3">Tier</th>
+                                </tr>
+                            </thead>
+                            <tbody id="referrals-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- DONATION TIERS -->
+                <section id="donate" class="section-anchor">
+                    <div class="flex items-center gap-4 mb-8">
+                        <div class="h-[2px] w-8 bg-accent-burnt"></div>
+                        <h2 class="font-headline-lg text-2xl uppercase tracking-tighter">Donation Tiers</h2>
+                    </div>
+                    <p class="text-sm text-on-surface-variant mb-6 max-w-2xl">Support Badlands server costs and development. No gambling — one-time or monthly donations only.</p>
+                    <div class="grid md:grid-cols-3 gap-6">
+                        <div class="p-6 bg-surface-container-lowest sharp-border hover:border-accent-burnt transition-colors">
+                            <h3 class="font-headline-lg text-lg uppercase mb-2">Scout</h3>
+                            <div class="text-2xl font-bold text-accent-burnt mb-4">$5<span class="text-xs">/mo</span></div>
+                            <ul class="text-xs text-on-surface-variant space-y-2 mb-6">
+                                <li>Discord supporter role</li>
+                                <li>Custom chat badge</li>
+                                <li>Early patch notes</li>
+                            </ul>
+                            <a href="#" data-donate-tier="scout" class="donate-link block text-center bg-accent-rust text-surface-base py-2 sharp-border font-label-mono text-[10px] uppercase hover:bg-accent-burnt transition-colors">Donate</a>
+                        </div>
+                        <div class="p-6 bg-surface-container-lowest sharp-border border-2 border-accent-burnt">
+                            <div class="font-label-mono text-[10px] text-accent-burnt uppercase mb-2">Most popular</div>
+                            <h3 class="font-headline-lg text-lg uppercase mb-2">Hunter</h3>
+                            <div class="text-2xl font-bold text-accent-burnt mb-4">$15<span class="text-xs">/mo</span></div>
+                            <ul class="text-xs text-on-surface-variant space-y-2 mb-6">
+                                <li>Everything in Scout</li>
+                                <li>Priority queue slot</li>
+                                <li>Exclusive cosmetic flair</li>
+                            </ul>
+                            <a href="#" data-donate-tier="hunter" class="donate-link block text-center bg-accent-burnt text-surface-base py-2 sharp-border font-label-mono text-[10px] uppercase hover:bg-accent-rust transition-colors">Donate</a>
+                        </div>
+                        <div class="p-6 bg-surface-container-lowest sharp-border hover:border-accent-burnt transition-colors">
+                            <h3 class="font-headline-lg text-lg uppercase mb-2">Apex</h3>
+                            <div class="text-2xl font-bold text-accent-burnt mb-4">$50<span class="text-xs">/mo</span></div>
+                            <ul class="text-xs text-on-surface-variant space-y-2 mb-6">
+                                <li>Everything in Hunter</li>
+                                <li>Founder nameplate</li>
+                                <li>Direct feedback channel</li>
+                            </ul>
+                            <a href="#" data-donate-tier="apex" class="donate-link block text-center bg-accent-burnt text-surface-base py-2 sharp-border font-label-mono text-[10px] uppercase hover:bg-accent-rust transition-colors">Donate</a>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ETHOS -->
+                <section class="bg-surface-elevated sharp-border p-8 border-l-4 border-l-accent-burnt">
+                    <h3 class="font-headline-lg text-3xl uppercase mb-4">The Badlands Ethos</h3>
+                    <p class="text-on-surface-variant leading-relaxed max-w-3xl">
+                        No Mercy. No Remorse. Just the Hunt. High-fidelity performance on enterprise hardware — your survival is dictated by instinct and skill.
+                    </p>
+                    <div class="grid sm:grid-cols-2 gap-6 mt-8">
+                        <div>
+                            <h5 class="font-label-mono text-xs text-accent-burnt uppercase mb-2">Biological Realism</h5>
+                            <p class="text-sm text-on-surface-variant">Scent, locational damage, and nutrient mutations.</p>
+                        </div>
+                        <div>
+                            <h5 class="font-label-mono text-xs text-accent-burnt uppercase mb-2">Ecosystem Stability</h5>
+                            <p class="text-sm text-on-surface-variant">Active moderation for fair play.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SERVER CODES -->
+                <section>
+                    <div class="flex items-center gap-4 mb-6">
+                        <h2 class="font-headline-lg text-xl uppercase">The Server Codes</h2>
+                        <div class="h-px flex-1 bg-surface-stroke"></div>
+                    </div>
+                    <div class="grid md:grid-cols-3 gap-4">
+                        <div class="p-4 bg-surface-container-lowest sharp-border border-l-2 border-l-accent-burnt/50">
+                            <span class="font-label-mono text-[10px] text-accent-burnt">01</span>
+                            <h6 class="font-headline-lg text-sm uppercase mt-1">No Mix-Packing</h6>
+                            <p class="text-[11px] text-on-surface-variant mt-2 italic">Stick to your species. Carnivores hunt, herbivores survive.</p>
+                        </div>
+                        <div class="p-4 bg-surface-container-lowest sharp-border border-l-2 border-l-accent-burnt/50">
+                            <span class="font-label-mono text-[10px] text-accent-burnt">02</span>
+                            <h6 class="font-headline-lg text-sm uppercase mt-1">Body Down Rule</h6>
+                            <p class="text-[11px] text-on-surface-variant mt-2 italic">One kill stops the hunt. Consume what you kill.</p>
+                        </div>
+                        <div class="p-4 bg-surface-container-lowest sharp-border border-l-2 border-l-accent-burnt/50">
+                            <span class="font-label-mono text-[10px] text-accent-burnt">03</span>
+                            <h6 class="font-headline-lg text-sm uppercase mt-1">Vocal Protocol</h6>
+                            <p class="text-[11px] text-on-surface-variant mt-2 italic">Use calls to negotiate. Your voice is as dangerous as claws.</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <footer class="relative z-10 p-8 border-t border-surface-stroke bg-surface-container-lowest mt-8">
+                <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
+                    <div class="text-center md:text-left">
+                        <div class="font-headline-lg text-lg text-accent-burnt uppercase mb-1">BADLANDS</div>
+                        <p class="font-label-mono text-[10px] text-on-surface-variant opacity-60 uppercase">© 2026 No Mercy. No Remorse. Just the Hunt.</p>
+                    </div>
+                    <div class="flex gap-6">
+                        <a class="font-label-mono text-[10px] uppercase hover:text-accent-burnt" href="#">Rules</a>
+                        <a class="font-label-mono text-[10px] uppercase hover:text-accent-burnt" href="#">Support</a>
+                        <a class="font-label-mono text-[10px] uppercase hover:text-accent-burnt" href="/api/auth/discord">Discord</a>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </main>
+</div>
+
+<script src="/js/app.js"></script>
+<script src="/js/news.js"></script>
+<script src="/js/stats.js"></script>
+<script src="/js/map.js"></script>
+<script>
+    fetch('/api/config')
+        .then((r) => r.json())
+        .then((cfg) => {
+            if (cfg.donateUrl) window.BADLANDS_DONATE_URL = cfg.donateUrl;
+            if (cfg.serverConnect) {
+                const copyBtn = document.getElementById('copy-connect');
+                if (copyBtn) {
+                    copyBtn.dataset.connect = cfg.serverConnect;
+                    copyBtn.classList.remove('hidden');
+                }
+            }
+        })
+        .catch(() => {});
+    document.querySelectorAll('.donate-link').forEach((el) => {
+        el.addEventListener('click', (e) => {
+            if (window.BADLANDS_DONATE_URL) {
+                e.preventDefault();
+                window.open(window.BADLANDS_DONATE_URL, '_blank', 'noopener');
+            }
+        });
+    });
+</script>
+</body>
+</html>

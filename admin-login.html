@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>BADLANDS | Admin Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=Inter:wght@400;500&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet"/>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'accent-burnt': '#D9480F',
+                        'surface-base': '#121212',
+                        'surface-elevated': '#1A1A1A',
+                        'surface-stroke': '#2A2A2A',
+                        'on-surface': '#e5e2e1',
+                        'on-surface-variant': '#e3bfb4'
+                    },
+                    borderRadius: { DEFAULT: '0px' }
+                }
+            }
+        };
+    </script>
+    <style>
+        body { font-family: Inter, sans-serif; }
+        .font-headline { font-family: Oswald, sans-serif; }
+        .font-label-mono { font-family: 'JetBrains Mono', monospace; }
+        .sharp-border { border: 1px solid #2A2A2A; }
+        .admin-input { width: 100%; background: #0e0e0e; border: 1px solid #2A2A2A; padding: 0.65rem; font-size: 13px; color: #e5e2e1; }
+        .admin-input:focus { outline: none; border-color: #D9480F; }
+    </style>
+</head>
+<body class="bg-surface-base text-on-surface min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-sm">
+        <div class="text-center mb-8">
+            <h1 class="font-headline text-2xl text-accent-burnt uppercase tracking-tight">Badlands</h1>
+            <p class="font-label-mono text-[10px] uppercase text-on-surface-variant mt-1">Admin panel login</p>
+        </div>
+        <form id="login-form" class="sharp-border bg-surface-elevated p-6 space-y-4">
+            <div>
+                <label class="font-label-mono text-[10px] uppercase text-on-surface-variant">Username</label>
+                <input name="username" type="text" required autocomplete="username" class="admin-input mt-1" value="admin"/>
+            </div>
+            <div>
+                <label class="font-label-mono text-[10px] uppercase text-on-surface-variant">Password</label>
+                <input name="password" type="password" required autocomplete="current-password" class="admin-input mt-1"/>
+            </div>
+            <p id="login-error" class="hidden text-xs text-red-400 font-label-mono"></p>
+            <button type="submit" class="w-full py-2.5 bg-accent-burnt text-surface-base font-label-mono text-xs uppercase hover:brightness-110">Sign in</button>
+        </form>
+        <p class="text-center mt-6">
+            <a href="/" class="font-label-mono text-[10px] uppercase text-on-surface-variant hover:text-accent-burnt">← Back to site</a>
+        </p>
+    </div>
+    <script>
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const err = document.getElementById('login-error');
+            err.classList.add('hidden');
+            try {
+                const res = await fetch('/api/admin/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        username: fd.get('username'),
+                        password: fd.get('password')
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    err.textContent = data.message || 'Login failed';
+                    err.classList.remove('hidden');
+                    return;
+                }
+                window.location.href = '/admin';
+            } catch {
+                err.textContent = 'Could not reach server';
+                err.classList.remove('hidden');
+            }
+        });
+        fetch('/api/admin/auth/me', { credentials: 'same-origin' })
+            .then((r) => r.json())
+            .then((d) => { if (d.authenticated) window.location.href = '/admin'; })
+            .catch(() => {});
+    </script>
+</body>
+</html>
